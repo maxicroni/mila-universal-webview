@@ -18,6 +18,7 @@ import android.os.StatFs
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -77,7 +78,7 @@ class DiagnosticsActivity : Activity() {
         }
         val scroll = ScrollView(this).apply {
             isFillViewport = true
-            addView(body, ScrollView.LayoutParams(
+            addView(body, FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ))
         }
@@ -176,7 +177,7 @@ class DiagnosticsActivity : Activity() {
             line("Chrome version", "Not installed or not visible")
         }
         line("Mila browser engine", "GeckoView")
-        line("GeckoView version", "161.0.20261118180411 (configured dependency)")
+        line("GeckoView version", "150.0.20260511200624 (configured dependency)")
 
         section("VIDEO AND AUDIO CODECS")
         try {
