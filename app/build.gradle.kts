@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "com.mila.universalwebview"
-    compileSdk = 37
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.mila.universalwebview"
@@ -53,5 +53,5 @@ android {
 }
 
 dependencies {
-    implementation("org.mozilla.geckoview:geckoview-armeabi-v7a:161.0.20261118180411")
+    implementation("org.mozilla.geckoview:geckoview-armeabi-v7a:150.0.20260511200624")
 }
