@@ -27,6 +27,8 @@ class MainActivity : Activity() {
     private lateinit var browserView: GeckoView
     private lateinit var addressBar: EditText
     private var sessionOpened = false
+    private var canGoBack = false
+    private var canGoForward = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -41,6 +43,15 @@ class MainActivity : Activity() {
             session = GeckoSession()
             session.open(runtime)
             sessionOpened = true
+            session.navigationDelegate = object : GeckoSession.NavigationDelegate {
+                override fun onCanGoBack(session: GeckoSession, canGoBack: Boolean) {
+                    this@MainActivity.canGoBack = canGoBack
+                }
+
+                override fun onCanGoForward(session: GeckoSession, canGoForward: Boolean) {
+                    this@MainActivity.canGoForward = canGoForward
+                }
+            }
             browserView.setSession(session)
             session.loadUri("https://www.google.com")
         } catch (error: Exception) {
@@ -84,8 +95,8 @@ class MainActivity : Activity() {
 
         toolbar.addView(addressBar, LinearLayout.LayoutParams(0, dp(48), 1f))
         toolbar.addView(makeButton("GO") { navigateFromAddress() }, buttonParams())
-        toolbar.addView(makeButton("BACK") { if (::session.isInitialized) session.goBack() }, buttonParams())
-        toolbar.addView(makeButton("NEXT") { if (::session.isInitialized) session.goForward() }, buttonParams())
+        toolbar.addView(makeButton("BACK") { if (::session.isInitialized && canGoBack) session.goBack() }, buttonParams())
+        toolbar.addView(makeButton("NEXT") { if (::session.isInitialized && canGoForward) session.goForward() }, buttonParams())
         toolbar.addView(makeButton("RELOAD") { if (::session.isInitialized) session.reload() }, buttonParams())
 
         browserView = GeckoView(this).apply {
@@ -148,11 +159,11 @@ class MainActivity : Activity() {
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (keyCode == KeyEvent.KEYCODE_BACK) {
-            if (::session.isInitialized && sessionOpened) {
+            if (::session.isInitialized && sessionOpened && canGoBack) {
                 session.goBack()
-                return true
+            } else {
+                finish()
             }
-            finish()
             return true
         }
         return super.onKeyDown(keyCode, event)
