@@ -11,6 +11,7 @@ import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.content.Context
+import android.content.Intent
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -98,6 +99,9 @@ class MainActivity : Activity() {
         toolbar.addView(makeButton("BACK") { if (::session.isInitialized && canGoBack) session.goBack() }, buttonParams())
         toolbar.addView(makeButton("NEXT") { if (::session.isInitialized && canGoForward) session.goForward() }, buttonParams())
         toolbar.addView(makeButton("RELOAD") { if (::session.isInitialized) session.reload() }, buttonParams())
+        toolbar.addView(makeButton("TV INFO") {
+            startActivity(Intent(this, DiagnosticsActivity::class.java))
+        }, buttonParams())
 
         browserView = GeckoView(this).apply {
             setBackgroundColor(Color.BLACK)
