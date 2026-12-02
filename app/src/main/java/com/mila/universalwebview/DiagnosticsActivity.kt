@@ -243,7 +243,98 @@ class DiagnosticsActivity : Activity() {
         line("Diagnostic limitations", "Some firmware, CPU frequency, GPU model and DRM details may be hidden by Android or the manufacturer.")
         line("Interpretation", "Codec presence does not guarantee smooth playback; real playback tests are still required.")
 
+        appendFirmwareEngineeringReport(out)
         return out.toString()
+    }
+
+    /**
+     * Read-only firmware inspection. Android normally blocks access to raw partitions
+     * and many vendor properties; inaccessible values are reported as restricted.
+     */
+    private fun appendFirmwareEngineeringReport(out: StringBuilder) {
+        fun add(label: String, value: Any?) {
+            out.append(label).append(": ").append(value ?: "Unavailable / restricted").append('\n')
+        }
+        fun section(name: String) {
+            out.append("\n========== ").append(name).append(" ==========\n")
+        }
+        fun readText(path: String, maxChars: Int = 12000): String {
+            return try {
+                java.io.File(path).takeIf { it.canRead() }?.readText()?.take(maxChars)
+                    ?: "Restricted or unavailable"
+            } catch (_: Exception) {
+                "Restricted or unavailable"
+            }
+        }
+        fun property(key: String): String {
+            return try {
+                val process = Runtime.getRuntime().exec(arrayOf("/system/bin/getprop", key))
+                val value = process.inputStream.bufferedReader().use { it.readText().trim() }
+                process.waitFor()
+                value.ifBlank { "Not exposed" }
+            } catch (_: Exception) {
+                "Restricted or unavailable"
+            }
+        }
+
+        section("FIRMWARE ENGINEERING")
+        add("Bootloader field", Build.BOOTLOADER)
+        add("Display build", Build.DISPLAY)
+        add("Incremental build", Build.VERSION.INCREMENTAL)
+        add("Build date (UTC epoch seconds)", Build.TIME / 1000L)
+        add("Build flavor", Build.FINGERPRINT.substringBefore('/'))
+        add("Kernel version", readText("/proc/version", 2500).replace('\n', ' ').trim())
+
+        section("ANDROID TREBLE AND PARTITION MODEL")
+        val keys = listOf(
+            "ro.treble.enabled",
+            "ro.vndk.version",
+            "ro.product.first_api_level",
+            "ro.build.version.sdk",
+            "ro.build.ab_update",
+            "ro.virtual_ab.enabled",
+            "ro.boot.slot_suffix",
+            "ro.boot.dynamic_partitions",
+            "ro.boot.verifiedbootstate",
+            "ro.boot.flash.locked",
+            "ro.boot.vbmeta.device_state",
+            "ro.boot.avb_version",
+            "ro.boot.bootdevice",
+            "ro.crypto.state",
+            "ro.crypto.type",
+            "ro.vendor.build.fingerprint",
+            "ro.system.build.fingerprint",
+            "ro.product.cpu.abi"
+        )
+        keys.forEach { key -> add(key, property(key)) }
+        add("Property trust note", "Values are manufacturer-reported system properties, not independent verification of bootloader or Verified Boot state.")
+
+        section("VISIBLE PARTITION METADATA")
+        add("/proc/partitions (read-only listing)", readText("/proc/partitions", 9000))
+        add("/proc/mounts (read-only listing)", readText("/proc/mounts", 12000))
+        add("Raw block-device access", "Not attempted. A normal application must not read or write protected firmware partitions.")
+
+        section("CPU AND MEMORY DETAILS")
+        add("/proc/cpuinfo (read-only)", readText("/proc/cpuinfo", 9000))
+        add("/proc/meminfo (read-only)", readText("/proc/meminfo", 5000))
+
+        section("USB AND EXTERNAL UPGRADE")
+        add("USB host feature", packageManager.hasSystemFeature("android.hardware.usb.host"))
+        add("USB accessory feature", packageManager.hasSystemFeature("android.hardware.usb.accessory"))
+        add("External storage state", Environment.getExternalStorageState())
+        add("External storage mounted", Environment.MEDIA_MOUNTED == Environment.getExternalStorageState())
+        add("USB local upgrade support", "The TV settings reportedly expose USB Local Upgrade; the vendor package format and signature rules cannot be inferred by this app.")
+        add("Firmware package compatibility", "Unknown until the exact board revision, current firmware package, signing requirements and recovery procedure are verified.")
+
+        section("FIRMWARE SAFETY AND READINESS")
+        add("Inspection mode", "READ ONLY")
+        add("Root or exploit attempts", "None")
+        add("Bootloader unlock attempts", "None")
+        add("Partition writes or flashing", "None")
+        add("Original firmware backup", "Not performed; requires a documented, device-supported method.")
+        add("Recovery readiness", "Not verified. Confirm a tested recovery path and exact matching stock firmware before any firmware modification.")
+        add("Next required evidence", "Export this report; obtain the exact stock update package and clear photos of the TV model label, motherboard markings and USB Local Upgrade screen.")
+        add("Important limitation", "Properties and /proc entries may be hidden, incomplete or vendor-modified. A visible value does not prove that flashing is supported.")
     }
 
     private fun actionButton(label: String, action: () -> Unit): Button =
